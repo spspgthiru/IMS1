@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IMS - Inventory Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+
+  /* பழைய topbar / container styles (loginக்கு பயன்படுத்தலாம்) */
+  .topbar { background: #1f2937; color: #fff; padding: 10px 16px; font-size: 18px; }
+  .container {
+    max-width: 900px; margin: 40px auto; padding: 16px;
+    background: #fff; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+
+  .hidden { display: none; }
+  .field { margin-bottom: 12px; }
+  label { display: block; font-size: 14px; margin-bottom: 4px; }
+
+  input[type="text"], input[type="password"] {
+    width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;
+  }
+
+  button {
+    padding: 8px 16px; border: none; border-radius: 4px;
+    background: #2563eb; color: #fff; cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .error { color: #b91c1c; margin-bottom: 8px; font-size: 14px; }
+  .success { color: #166534; margin-bottom: 8px; font-size: 14px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+  th { background: #e5e7eb; }
+
+  .top-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .link { color: #2563eb; cursor: pointer; font-size: 14px; }
+
+  /* === புதிய layout styles (sidebar + main views) === */
+
+  /* முழு app layout (loginக்கு பிறகு) */
+  .app-layout {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* app topbar (IMS title + user + logout) */
+  .app-layout .topbar {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 16px;
+    background:#111827;
+    color:#f9fafb;
+    font-size:16px;
+  }
+
+  .app-body {
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+
+  /* இடது side menu */
+  .sidebar {
+    width:180px;
+    background:#f3f4f6;
+    border-right:1px solid #e5e7eb;
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+    .sidebar-btn {
+    padding:8px 10px;
+    border:none;
+    background:#e5e7eb;
+    text-align:left;
+    border-radius:4px;
+    cursor:pointer;
+    font-size:14px;
+    color:#111827;           
+  }
+
+
+  .sidebar-btn.active {
+    background:#111827;
+    color:#f9fafb;
+  }
+
+  /* right side main area */
+  .main-content {
+    flex:1;
+    padding:16px;
+    overflow:auto;
+  }
+
+  /* individual view containers */
+  .app-view.hidden {
+    display:none;
+  }
+</style>
+
+</head>
+<body>
+  <div class="topbar">
+    S.P.SPINNING MILLS PRIVATE LIMITED - IMS
+    <span id="user-info" style="float:right; font-size: 14px;"></span>
+  </div>
+
+  <div class="container" id="login-section">
+    <h2>Login</h2>
+    <div id="login-error" class="error hidden"></div>
+    <div class="field">
+      <label for="login-username">Username</label>
+      <input type="text" id="login-username" value="admin" />
+    </div>
+    <div class="field">
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" />
+    </div>
+    <button id="login-btn">Login</button>
+  </div>
+
+        <!-- APP LAYOUT -->
+  <div class="app-layout hidden" id="app-layout">
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h2>S.P.SPINNING MILLS PRIVATE LIMITED - IMS</h2>
+      </div>
+      <div class="topbar-right">
+        <span id="user-info"></span>
+        <span class="link" id="logout-link" style="margin-left:16px;">Logout</span>
+      </div>
+    </div>
+
+    <div class="app-body">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <button class="sidebar-btn" data-view="view-stock">Stock</button>
+        <button class="sidebar-btn" data-view="view-items">Items</button>
+        <button class="sidebar-btn" data-view="view-transactions">Transactions</button>
+        <button class="sidebar-btn" data-view="view-masters">Masters</button>
+		<button class="sidebar-btn" data-view="view-reports">Reports</button>
+
+      </div>
+
+      <!-- Main content -->
+      <div class="main-content">
+	  
+	    <div id="low-stock-section" style="background:#fef2f2; border:2px solid #fecaca; border-radius:8px; padding:12px; margin-bottom:16px;">
+    <h4 style="color:#dc2626; margin:0 0 8px 0;">⚠️ Low Stock Alert</h4>
+    <div id="low-stock-message" style="color:#dc2626; font-size:14px;"></div>
+    <table id="low-stock-table" style="font-size:13px;">
+      <thead>
+        <tr style="background:#fee2e2;">
+          <th style="padding:4px 8px;">Item</th>
+          <th style="padding:4px 8px;">On Hand</th>
+          <th style="padding:4px 8px;">Min Qty</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- low stock rows via JS -->
+      </tbody>
+    </table>
+  </div>
+
+        
+		<!-- STOCK VIEW -->
+        <div id="view-stock" class="app-view">
+          <h3>Current Stock</h3>
+          
+          <div id="stock-message" class="success hidden"></div>
+
+          <table id="stock-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Item Name</th>
+                <th>Category</th>
+                <th>Unit</th>
+                <th>On Hand</th>
+                <th>Reserved</th>
+                <th>Available</th>
+				<th>Location</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <hr style="margin: 24px 0;" />
+
+          <h3>Stock Operations</h3>
+          <div class="field">
+  <label for="stock-item-search">Item</label>
+
+  <!-- Search box -->
+  <input
+    type="text"
+    id="stock-item-search"
+    placeholder="Type to search item..."
+    autocomplete="off"
+    style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-bottom:4px;"
+  />
+
+  <!-- Actual dropdown -->
+  <select
+    id="stock-item-select"
+    style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"
+  ></select>
+</div>
+
+
+          <div style="display:flex; gap:24px; flex-wrap:wrap;">
+            <!-- Receive -->
+            <div style="flex:1; min-width:250px; border:1px solid #e5e7eb; padding:12px; border-radius:4px;">
+              <h4>Receive Stock</h4>
+              <div id="receive-msg" class="success hidden"></div>
+              <div id="receive-err" class="error hidden"></div>
+
+              <div class="field">
+                <label for="receive-qty">Quantity</label>
+                <input type="text" id="receive-qty" value="0" />
+              </div>
+              <div class="field">
+                <label for="receive-ref">Reference</label>
+                <input type="text" id="receive-ref" placeholder="PO / GRN / Notes" />
+              </div>
+              <button id="receive-btn">Receive</button>
+            </div>
+
+            <!-- Issue -->
+            <div style="flex:1; min-width:250px; border:1px solid #e5e7eb; padding:12px; border-radius:4px;">
+              <h4>Issue Stock</h4>
+              <div id="issue-msg" class="success hidden"></div>
+              <div id="issue-err" class="error hidden"></div>
+
+              <div class="field">
+                <label for="issue-qty">Quantity</label>
+                <input type="text" id="issue-qty" value="0" />
+              </div>
+              <div class="field">
+                <label for="issue-to">Issued To</label>
+                <input type="text" id="issue-to" placeholder="User / Dept" />
+              </div>
+              <div class="field">
+                <label for="issue-ref">Reference</label>
+                <input type="text" id="issue-ref" placeholder="Job / Ticket / Notes" />
+              </div>
+              <button id="issue-btn">Issue</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ITEMS VIEW -->
+        <div id="view-items" class="app-view hidden">
+          <h3>Add New Item</h3>
+          <div id="item-message" class="success hidden"></div>
+          <div id="item-error" class="error hidden"></div>
+
+          <div class="field">
+            <label for="item-name">Item Name</label>
+            <input type="text" id="item-name" />
+          </div>
+          <div class="field">
+            <label for="item-category">Category</label>
+            <input type="text" id="item-category" />
+          </div>
+          <div class="field">
+            <label for="item-unit">Unit</label>
+            <input type="text" id="item-unit" placeholder="Nos / Box / Pc" />
+          </div>
+          <div class="field">
+            <label for="item-min-qty">Minimum Quantity</label>
+            <input type="text" id="item-min-qty" value="0" />
+          </div>
+		  <div class="field">
+  <label for="item-location">Location</label>
+  <input
+    type="text"
+    id="item-location"
+    placeholder="e.g. Shelf1 Rack3 Bin2 or Bureau1 Rack2"
+    style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"
+  />
+</div>
+          <button id="add-item-btn">Add Item</button>
+
+          <h3 style="margin-top:24px;">Items List</h3>
+          <table id="items-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Unit</th>
+                <th>Min Qty</th>
+				<th>Location</th>
+				<th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+
+<!-- TRANSACTIONS VIEW -->
+<div id="view-transactions" class="app-view hidden">
+  <h3>Stock Transactions</h3>
+
+  <div id="history-error" class="error hidden"></div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:12px;">
+    <div class="field" style="max-width:220px;">
+      <label for="history-item">Item</label>
+      <select id="history-item" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        <option value="">All Items</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="history-from">From Date</label>
+      <input type="date" id="history-from" />
+    </div>
+
+    <div class="field">
+      <label for="history-to">To Date</label>
+      <input type="date" id="history-to" />
+    </div>
+
+    <div>
+      <button id="history-load-btn">Load History</button>
+    </div>
+  </div>
+
+  <table id="history-table">
+    <thead>
+      <tr>
+        <th>Date &amp; Time</th>
+        <th>Item</th>
+        <th>Type</th>
+        <th>Qty</th>
+        <th>Before</th>
+        <th>After</th>
+        <th>Reference</th>
+        <th>Issued To</th>
+        <th>User</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- history rows via JS -->
+    </tbody>
+  </table>
+</div>
+
+
+        <!-- MASTERS VIEW -->
+        <div id="view-masters" class="app-view hidden">
+          <h3>Masters</h3>
+		        <h4>Departments</h4>
+      <div id="dept-message" class="success hidden"></div>
+      <div id="dept-error" class="error hidden"></div>
+
+      <div class="field">
+        <label for="dept-code">Department Code</label>
+        <input type="text" id="dept-code" />
+      </div>
+      <div class="field">
+        <label for="dept-name">Department Name</label>
+        <input type="text" id="dept-name" />
+      </div>
+      <div class="field">
+        <label for="dept-desc">Description</label>
+        <input type="text" id="dept-desc" />
+      </div>
+      <button id="add-dept-btn">Add Department</button>
+
+      <h4 style="margin-top:20px;">Departments List</h4>
+      <table id="departments-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Description</th>
+			<th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- departments via JS -->
+        </tbody>
+      </table>
+
+      <hr style="margin:24px 0;" />
+
+		  
+
+          <h4>Users</h4>
+          <div id="user-message" class="success hidden"></div>
+          <div id="user-error" class="error hidden"></div>
+
+          <div class="field">
+            <label for="user-username">Username</label>
+            <input type="text" id="user-username" />
+          </div>
+          <div class="field">
+            <label for="user-password">Password</label>
+            <input type="password" id="user-password" />
+          </div>
+          <div class="field">
+            <label for="user-fullname">Full Name</label>
+            <input type="text" id="user-fullname" />
+          </div>
+          <div class="field">
+            <label for="user-email">Email</label>
+            <input type="text" id="user-email" />
+          </div>
+          <div class="field">
+            <label for="user-dept">Department</label>
+            <select id="user-dept" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"></select>
+          </div>
+          <div class="field">
+            <label for="user-role">Role</label>
+            <select id="user-role" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"></select>
+          </div>
+          <div class="field">
+            <label for="user-active">Active</label>
+            <select id="user-active">
+              <option value="1">Active</option>
+              <option value="0">Inactive</option>
+            </select>
+          </div>
+          <button id="add-user-btn">Add User</button>
+
+          <h4 style="margin-top:20px;">Users List</h4>
+          <table id="users-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Full Name</th>
+                <th>Dept</th>
+                <th>Role</th>
+                <th>Email</th>
+                <th>Active</th>
+				<th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+		
+		<!-- REPORTS VIEW -->
+<div id="view-reports" class="app-view hidden">
+  <h3>Reports</h3>
+
+  <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+    <!-- Report 1: Stock Summary -->
+    <div style="flex:1; min-width:300px; border:1px solid #e5e7eb; padding:16px; border-radius:8px;">
+      <h4 style="margin:0 0 12px 0;">📊 Stock Summary</h4>
+      <div id="stock-summary" style="font-size:16px; font-weight:500; color:#059669;"></div>
+      <button id="load-stock-summary-btn" style="margin-top:8px;">Load Summary</button>
+    </div>
+
+    <!-- Report 2: Movement Summary -->
+    <div style="flex:1; min-width:300px; border:1px solid #e5e7eb; padding:16px; border-radius:8px;">
+      <h4 style="margin:0 0 12px 0;">📈 Movement Summary</h4>
+      <div style="display:flex; gap:12px; margin-bottom:8px;">
+        <div class="field">
+          <label for="report-from">From</label>
+          <input type="date" id="report-from" />
+        </div>
+        <div class="field">
+          <label for="report-to">To</label>
+          <input type="date" id="report-to" />
+        </div>
+      </div>
+      <button id="load-movement-summary-btn">Generate Report</button>
+      <div id="movement-summary" style="margin-top:12px; font-size:14px;"></div>
+    </div>
+  </div>
+
+  <div id="reports-error" class="error hidden"></div>
+</div>
+
+      </div>
+    </div>
+  </div>
+
+
+
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>
