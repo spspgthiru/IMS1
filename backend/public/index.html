@@ -145,8 +145,10 @@
         <button class="sidebar-btn" data-view="view-stock">Stock</button>
         <button class="sidebar-btn" data-view="view-items">Items</button>
         <button class="sidebar-btn" data-view="view-transactions">Transactions</button>
+        <button class="sidebar-btn" data-view="view-scrap">Scrap</button>
         <button class="sidebar-btn" data-view="view-masters">Masters</button>
 		<button class="sidebar-btn" data-view="view-reports">Reports</button>
+        <button class="sidebar-btn" data-view="view-settings">Settings</button>
 
       </div>
 
@@ -173,28 +175,6 @@
         
 		<!-- STOCK VIEW -->
         <div id="view-stock" class="app-view">
-          <h3>Current Stock</h3>
-          
-          <div id="stock-message" class="success hidden"></div>
-
-          <table id="stock-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Item Name</th>
-                <th>Category</th>
-                <th>Unit</th>
-                <th>On Hand</th>
-                <th>Reserved</th>
-                <th>Available</th>
-				<th>Location</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-
-          <hr style="margin: 24px 0;" />
-
           <h3>Stock Operations</h3>
           <div class="field">
   <label for="stock-item-search">Item</label>
@@ -216,21 +196,58 @@
 </div>
 
 
-          <div style="display:flex; gap:24px; flex-wrap:wrap;">
-            <!-- Receive -->
-            <div style="flex:1; min-width:250px; border:1px solid #e5e7eb; padding:12px; border-radius:4px;">
-              <h4>Receive Stock</h4>
-              <div id="receive-msg" class="success hidden"></div>
-              <div id="receive-err" class="error hidden"></div>
+<!-- Stock Operations Item Selection -->
+<!-- duplicate selection removed -->
+
+<!-- ADD THIS NEW DIV after select -->
+<div id="selected-item-info" style="
+  display:none;
+  background:#f0f9ff;
+  border:1px solid #bae6fd;
+  border-radius:6px;
+  padding:12px;
+  margin-bottom:12px;
+  font-size:14px;
+">
+  <strong id="info-item-name" style="font-size:15px; color:#0369a1;"></strong>
+  <div style="display:flex; gap:24px; margin-top:8px; flex-wrap:wrap;">
+    <div>Category: <strong id="info-category">-</strong></div>
+    <div>Unit: <strong id="info-unit">-</strong></div>
+    <div>Location: <strong id="info-location">-</strong></div>
+    <div id="info-has-serial" style="color:#0369a1; font-weight:600;"></div>
+  </div>
+  <!-- additional stock metrics -->
+  <div style="display:flex; gap:24px; margin-top:8px; flex-wrap:wrap;">
+    <div style="color:#15803d;">On Hand: <strong id="info-on-hand">0</strong></div>
+    <div style="color:#b45309;">Reserved: <strong id="info-reserved">0</strong></div>
+    <div style="color:#0369a1;">Available: <strong id="info-available" style="font-size:16px;">0</strong></div>
+    <div style="color:#dc2626;">Min Qty: <strong id="info-min-qty">0</strong></div>
+  </div>
+</div>
+
+<!-- begin receive/issue forms -->
+<div style="display:flex; gap:24px; flex-wrap:wrap;">
+  <!-- Receive -->
+  <div style="flex:1; min-width:250px; border:1px solid #e5e7eb; padding:12px; border-radius:4px;">
+    <h4>Receive Stock</h4>
+    <div id="receive-msg" class="success hidden"></div>
+<div id="receive-err" class="error hidden"></div>
 
               <div class="field">
                 <label for="receive-qty">Quantity</label>
                 <input type="text" id="receive-qty" value="0" />
               </div>
+              <div id="receive-serials-container"></div>
               <div class="field">
                 <label for="receive-ref">Reference</label>
                 <input type="text" id="receive-ref" placeholder="PO / GRN / Notes" />
               </div>
+			  <!-- Receive form date field -->
+                <div class="field">
+                  <label for="receive-date">Date</label>
+                  <input type="date" id="receive-date" />
+                </div>
+
               <button id="receive-btn">Receive</button>
             </div>
 
@@ -244,6 +261,7 @@
                 <label for="issue-qty">Quantity</label>
                 <input type="text" id="issue-qty" value="0" />
               </div>
+              <div id="issue-serials-container"></div>
               <div class="field">
                 <label for="issue-to">Issued To</label>
                 <input type="text" id="issue-to" placeholder="User / Dept" />
@@ -252,9 +270,37 @@
                 <label for="issue-ref">Reference</label>
                 <input type="text" id="issue-ref" placeholder="Job / Ticket / Notes" />
               </div>
+			  <!-- Issue form date field -->
+                <div class="field">
+                  <label for="issue-date">Date</label>
+                  <input type="date" id="issue-date" />
+                </div>
+
               <button id="issue-btn">Issue</button>
             </div>
           </div>
+
+          <hr style="margin: 24px 0;" />
+
+          <h3>Current Stock</h3>
+          
+          <div id="stock-message" class="success hidden"></div>
+
+          <table id="stock-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Item Name</th>
+                <th>Category</th>
+                <th>Unit</th>
+                <th>On Hand</th>
+                <th>Reserved</th>
+                <th>Available</th>
+				<th>Location</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
 
         <!-- ITEMS VIEW -->
@@ -266,20 +312,28 @@
           <div class="field">
             <label for="item-name">Item Name</label>
             <input type="text" id="item-name" />
+            <select id="item-name-suggestions" size="5" class="hidden" style="width:100%; margin-top:4px; padding:6px; border:1px solid #ccc; border-radius:4px;"></select>
+            <div id="item-duplicate-hint" class="error hidden" style="margin-top:6px;"></div>
           </div>
           <div class="field">
             <label for="item-category">Category</label>
             <input type="text" id="item-category" />
+            <select id="item-category-suggestions" size="5" class="hidden" style="width:100%; margin-top:4px; padding:6px; border:1px solid #ccc; border-radius:4px;"></select>
           </div>
           <div class="field">
             <label for="item-unit">Unit</label>
-            <input type="text" id="item-unit" placeholder="Nos / Box / Pc" />
+            <input type="text" id="item-unit" value="Nos" placeholder="Nos / Box / Pc" />
           </div>
           <div class="field">
             <label for="item-min-qty">Minimum Quantity</label>
             <input type="text" id="item-min-qty" value="0" />
           </div>
-		  <div class="field">
+          <div class="field">
+            <label>
+              <input type="checkbox" id="item-has-serial" /> Has Serial Number
+            </label>
+          </div>
+<div class="field">
   <label for="item-location">Location</label>
   <input
     type="text"
@@ -287,8 +341,11 @@
     placeholder="e.g. Shelf1 Rack3 Bin2 or Bureau1 Rack2"
     style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"
   />
+  <select id="item-location-suggestions" size="5" class="hidden" style="width:100%; margin-top:4px; padding:6px; border:1px solid #ccc; border-radius:4px;"></select>
 </div>
           <button id="add-item-btn">Add Item</button>
+          <button id="item-ai-verify-btn" class="hidden" style="margin-left:8px; background:#0ea5e9;">Verify with AI</button>
+          <div id="item-ai-result" class="hidden" style="margin-top:10px; padding:10px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; font-size:13px;"></div>
 
           <h3 style="margin-top:24px;">Items List</h3>
           <table id="items-table">
@@ -317,6 +374,12 @@
   <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; margin-bottom:12px;">
     <div class="field" style="max-width:220px;">
       <label for="history-item">Item</label>
+      <input
+        type="text"
+        id="history-item-search"
+        placeholder="Type to filter items..."
+        style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-bottom:6px;"
+      />
       <select id="history-item" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
         <option value="">All Items</option>
       </select>
@@ -331,6 +394,14 @@
       <label for="history-to">To Date</label>
       <input type="date" id="history-to" />
     </div>
+<div class="field">
+  <label for="history-type">Type</label>
+  <select id="history-type" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+    <option value="">All</option>
+    <option value="RECEIVE">Receive</option>
+    <option value="ISSUE">Issue</option>
+  </select>
+</div>
 
     <div>
       <button id="history-load-btn">Load History</button>
@@ -343,18 +414,158 @@
         <th>Date &amp; Time</th>
         <th>Item</th>
         <th>Type</th>
+        <th>Serial No</th>
         <th>Qty</th>
         <th>Before</th>
         <th>After</th>
         <th>Reference</th>
         <th>Issued To</th>
         <th>User</th>
+        <th>Status</th>
+        <th>Action</th>
       </tr>
     </thead>
     <tbody>
       <!-- history rows via JS -->
     </tbody>
   </table>
+</div>
+
+
+<!-- SCRAP VIEW -->
+<div id="view-scrap" class="app-view hidden">
+  <h3>Scrap Management</h3>
+  <div id="scrap-message" class="success hidden"></div>
+  <div id="scrap-error" class="error hidden"></div>
+
+  <div style="border:1px solid #e5e7eb; border-radius:8px; padding:12px; margin-bottom:16px;">
+    <h4 style="margin-top:0;">Add Scrap Item</h4>
+    <div class="field">
+      <label for="scrap-source-type">Source Type</label>
+      <select id="scrap-source-type" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        <option value="MASTER_ITEM">From Item Master</option>
+        <option value="LEGACY_ITEM">Legacy Item (Not in Master)</option>
+      </select>
+    </div>
+    <div id="scrap-master-fields">
+      <div class="field">
+        <label for="scrap-item-id">Item</label>
+        <input type="text" id="scrap-item-search" placeholder="Type to filter item..." style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-bottom:6px;" />
+        <select id="scrap-item-id" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"></select>
+      </div>
+    </div>
+    <div id="scrap-legacy-fields" class="hidden">
+      <div class="field">
+        <label for="scrap-legacy-name">Legacy Item Name</label>
+        <input type="text" id="scrap-legacy-name" />
+      </div>
+      <div class="field">
+        <label for="scrap-legacy-category">Legacy Category</label>
+        <input type="text" id="scrap-legacy-category" />
+      </div>
+      <div class="field">
+        <label for="scrap-legacy-unit">Legacy Unit</label>
+        <input type="text" id="scrap-legacy-unit" />
+      </div>
+    </div>
+    <div class="field">
+      <label>
+        <input type="checkbox" id="scrap-has-serial" /> Has Serial Number
+      </label>
+    </div>
+    <div class="field">
+      <label for="scrap-serials">Serial Numbers (comma separated)</label>
+      <textarea id="scrap-serials" rows="2" placeholder="SN001,SN002"></textarea>
+    </div>
+    <div class="field">
+      <label for="scrap-qty">Quantity</label>
+      <input type="number" id="scrap-qty" value="1" min="1" />
+    </div>
+    <div class="field">
+      <label for="scrap-location-id">Scrap Location</label>
+      <select id="scrap-location-id" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"></select>
+    </div>
+    <div id="scrap-location-create-box" style="border:1px dashed #cbd5e1; border-radius:6px; padding:10px; margin-bottom:10px;">
+      <div style="font-size:13px; margin-bottom:6px;">Create Scrap Location (admin only)</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="scrap-location-code" placeholder="Code" style="max-width:120px;" />
+        <input type="text" id="scrap-location-name" placeholder="Location Name" style="flex:1; min-width:220px;" />
+        <button id="scrap-add-location-btn" type="button">Add Location</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scrap-reason">Reason</label>
+      <input type="text" id="scrap-reason" placeholder="Not serviceable / Damaged / etc" />
+    </div>
+    <div class="field">
+      <label for="scrap-remarks">Remarks</label>
+      <textarea id="scrap-remarks" rows="2" placeholder="Purchase date / removed from / life years / additional notes"></textarea>
+    </div>
+    <button id="scrap-add-btn">Add to Scrap Pool</button>
+  </div>
+
+  <div style="border:1px solid #e5e7eb; border-radius:8px; padding:12px; margin-bottom:16px;">
+    <h4 style="margin-top:0;">Scrap Pool</h4>
+    <button id="scrap-create-batch-btn">Create Approval Batch from Selected</button>
+    <div id="scrap-pool-edit-panel" class="hidden" style="margin:10px 0; border:1px solid #cbd5e1; border-radius:6px; padding:10px; background:#f8fafc;">
+      <div style="font-size:13px; margin-bottom:8px;"><strong>Edit Scrap Pool Item</strong> - ID: <span id="scrap-edit-id-label">-</span></div>
+      <div class="field">
+        <label for="scrap-edit-location-id">Scrap Location</label>
+        <select id="scrap-edit-location-id" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;"></select>
+      </div>
+      <div class="field">
+        <label for="scrap-edit-serials">Serial Numbers (comma separated)</label>
+        <textarea id="scrap-edit-serials" rows="2"></textarea>
+      </div>
+      <div class="field">
+        <label for="scrap-edit-reason">Reason</label>
+        <input type="text" id="scrap-edit-reason" />
+      </div>
+      <div class="field">
+        <label for="scrap-edit-remarks">Remarks</label>
+        <textarea id="scrap-edit-remarks" rows="2"></textarea>
+      </div>
+      <button id="scrap-pool-update-btn" type="button">Update</button>
+      <button id="scrap-pool-cancel-btn" type="button" style="margin-left:8px; background:#6b7280;">Cancel</button>
+    </div>
+    <table id="scrap-pool-table">
+      <thead>
+        <tr>
+          <th>Select</th>
+          <th>ID</th>
+          <th>Item</th>
+          <th>Source</th>
+          <th>Qty</th>
+          <th>Location</th>
+          <th>Serials</th>
+          <th>Reason</th>
+          <th>Remarks</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div style="border:1px solid #e5e7eb; border-radius:8px; padding:12px;">
+    <h4 style="margin-top:0;">Approval Batches</h4>
+    <table id="scrap-batches-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Batch Code</th>
+          <th>Status</th>
+          <th>Total</th>
+          <th>Approved</th>
+          <th>Rejected</th>
+          <th>Docs</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 </div>
 
 
@@ -485,6 +696,128 @@
   </div>
 
   <div id="reports-error" class="error hidden"></div>
+</div>
+
+<!-- SETTINGS VIEW -->
+<div id="view-settings" class="app-view hidden">
+  <h3>Settings</h3>
+  <h4>Email Settings</h4>
+
+  <div id="settings-message" class="success hidden"></div>
+  <div id="settings-error" class="error hidden"></div>
+
+  <div style="max-width:720px; border:1px solid #e5e7eb; border-radius:8px; padding:16px; margin-bottom:16px;">
+    <div class="field">
+      <label for="email-alert-enabled">
+        <input type="checkbox" id="email-alert-enabled" />
+        Enable Low Stock Alert Emails
+      </label>
+    </div>
+
+    <div class="field">
+      <label for="email-alert-schedule">Alert Frequency</label>
+      <select id="email-alert-schedule" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="smtp-host">SMTP Server IP / Host</label>
+      <input type="text" id="smtp-host" placeholder="192.168.0.3" />
+    </div>
+
+    <div class="field">
+      <label for="smtp-port">SMTP Port</label>
+      <input type="number" id="smtp-port" placeholder="587" />
+    </div>
+
+    <div class="field">
+      <label for="smtp-from-email">From Email</label>
+      <input type="email" id="smtp-from-email" placeholder="alerts@yourdomain.com" />
+    </div>
+
+    <div class="field">
+      <label for="smtp-from-password">From Email Password</label>
+      <input type="password" id="smtp-from-password" placeholder="Email password" />
+    </div>
+
+    <div style="font-size:12px; color:#555; margin-top:6px;">
+      TLS certificate validation is disabled for internal mail server use.
+    </div>
+
+    <div style="margin-top:12px;">
+      <button id="save-email-settings-btn">Save Email Settings</button>
+    </div>
+  </div>
+
+  <div style="max-width:720px; border:1px solid #e5e7eb; border-radius:8px; padding:16px;">
+    <h4 style="margin-top:0;">Test Email</h4>
+    <div class="field">
+      <label for="test-from-email">From Email</label>
+      <input type="email" id="test-from-email" placeholder="alerts@yourdomain.com" />
+    </div>
+    <div class="field">
+      <label for="test-to-email">To Email</label>
+      <input type="email" id="test-to-email" placeholder="recipient@yourdomain.com" />
+    </div>
+    <button id="test-email-btn">Test Now</button>
+  </div>
+
+  <div style="max-width:720px; border:1px solid #e5e7eb; border-radius:8px; padding:16px; margin-top:16px;">
+    <h4 style="margin-top:0;">AI Item Verification</h4>
+    <div class="field">
+      <label for="ai-enabled">
+        <input type="checkbox" id="ai-enabled" />
+        Enable AI Item Verification
+      </label>
+    </div>
+    <div class="field">
+      <label for="ai-host">AI Server IP / Host</label>
+      <input type="text" id="ai-host" placeholder="192.168.0.99" />
+    </div>
+    <div class="field">
+      <label for="ai-port">AI Server Port</label>
+      <input type="number" id="ai-port" placeholder="11434" />
+    </div>
+    <div class="field">
+      <label for="ai-model">AI Model</label>
+      <input type="text" id="ai-model" placeholder="llama3.1" />
+    </div>
+    <div class="field">
+      <label for="ai-timeout-ms">AI Timeout (ms)</label>
+      <input type="number" id="ai-timeout-ms" placeholder="60000" />
+    </div>
+    <button id="save-ai-settings-btn">Save AI Settings</button>
+  </div>
+
+  <div style="max-width:720px; border:1px solid #e5e7eb; border-radius:8px; padding:16px; margin-top:16px;">
+    <h4 style="margin-top:0;">Scrap Alert Settings</h4>
+    <div class="field">
+      <label for="scrap-alert-enabled">
+        <input type="checkbox" id="scrap-alert-enabled" />
+        Enable Scrap Pool Alert Email
+      </label>
+    </div>
+    <div class="field">
+      <label for="scrap-alert-threshold">Trigger When Scrap Pool Count Is More Than</label>
+      <input type="number" id="scrap-alert-threshold" placeholder="5" min="1" />
+    </div>
+    <div class="field">
+      <label for="scrap-alert-schedule">Alert Frequency</label>
+      <select id="scrap-alert-schedule" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+      </select>
+    </div>
+    <button id="save-scrap-alert-settings-btn">Save Scrap Alert Settings</button>
+    <div style="margin-top:10px;">
+      <button id="trigger-low-stock-alert-btn" type="button">Trigger Low Stock Email Now</button>
+      <button id="trigger-scrap-alert-btn" type="button" style="margin-left:8px;">Trigger Scrap Email Now</button>
+    </div>
+  </div>
 </div>
 
       </div>

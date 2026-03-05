@@ -7,6 +7,10 @@ const dbManager = require('../config/database');
 const router = express.Router();
 router.use(authMiddleware);
 
+function getRoleById(db, roleId) {
+  return db.prepare('SELECT id, name FROM roles WHERE id = ?').get(roleId);
+}
+
 
 // GET /api/users -> list all users with role & department
 router.get('/', (req, res) => {
@@ -103,8 +107,9 @@ router.post('/', (req, res) => {
     }
 
     let rId = null;
+    let roleName = null;
     if (role_id) {
-      const role = db.prepare('SELECT id FROM roles WHERE id = ?').get(role_id);
+      const role = getRoleById(db, role_id);
       if (!role) {
         return res.status(400).json({
           success: false,
@@ -112,6 +117,19 @@ router.post('/', (req, res) => {
         });
       }
       rId = role.id;
+      roleName = role.name;
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'role_id is required'
+      });
+    }
+
+    if (roleName !== 'super_admin' && !deptId) {
+      return res.status(400).json({
+        success: false,
+        message: 'department_id is required for non-super_admin roles'
+      });
     }
 
     // hash password
@@ -258,8 +276,9 @@ router.put('/:id', (req, res) => {
 
     // validate role
     let rId = null;
+    let roleName = null;
     if (role_id) {
-      const role = db.prepare('SELECT id FROM roles WHERE id = ?').get(role_id);
+      const role = getRoleById(db, role_id);
       if (!role) {
         return res.status(400).json({
           success: false,
@@ -267,6 +286,19 @@ router.put('/:id', (req, res) => {
         });
       }
       rId = role.id;
+      roleName = role.name;
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'role_id is required'
+      });
+    }
+
+    if (roleName !== 'super_admin' && !deptId) {
+      return res.status(400).json({
+        success: false,
+        message: 'department_id is required for non-super_admin roles'
+      });
     }
 
     // build update query dynamically because password may be unchanged

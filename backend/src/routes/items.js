@@ -20,6 +20,7 @@ router.get('/', (req, res) => {
     i.category,
     i.unit,
     i.min_quantity,
+    i.has_serial,
     i.location_id,
     l.name AS location_name,
 	i.department_id
@@ -83,7 +84,7 @@ router.post('/', (req, res) => {
     }
 
     // ===== ITEM DATA =====
-    const { name, category, unit, min_quantity, location } = req.body;
+    const { name, category, unit, min_quantity, location, has_serial } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({
@@ -118,8 +119,8 @@ router.post('/', (req, res) => {
 
     // ===== INSERT ITEM WITH DEPARTMENT_ID =====
     const stmt = db.prepare(`
-      INSERT INTO items (name, category, unit, min_quantity, location_id, department_id)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO items (name, category, unit, min_quantity, has_serial, location_id, department_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
 
     const result = stmt.run(
@@ -127,6 +128,7 @@ router.post('/', (req, res) => {
       category ? category.trim() : null,
       unit ? unit.trim() : null,
       minQty,
+      has_serial ? 1 : 0,
       locationId,
       departmentId
     );
@@ -160,6 +162,7 @@ router.get('/:id', (req, res) => {
     i.category,
     i.unit,
     i.min_quantity,
+    i.has_serial,
     i.location_id,
     l.name AS location_name,
 	i.department_id
@@ -232,7 +235,7 @@ router.put('/:id', (req, res) => {
     }
 
     // ===== UPDATE ITEM =====
-    const { name, category, unit, min_quantity, location } = req.body;
+    const { name, category, unit, min_quantity, location, has_serial } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({
@@ -265,7 +268,7 @@ router.put('/:id', (req, res) => {
 
     const stmt = db.prepare(`
       UPDATE items
-      SET name = ?, category = ?, unit = ?, min_quantity = ?, location_id = ?
+      SET name = ?, category = ?, unit = ?, min_quantity = ?, has_serial = ?, location_id = ?
       WHERE id = ?
     `);
 
@@ -274,6 +277,7 @@ router.put('/:id', (req, res) => {
       category ? category.trim() : null,
       unit ? unit.trim() : null,
       minQty,
+      has_serial ? 1 : 0,
       locationId,
       itemId
     );

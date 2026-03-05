@@ -10,6 +10,9 @@ const authMiddleware = require('./middleware/auth');
 const userRoutes = require('./routes/users');
 const roleRoutes = require('./routes/roles');
 const departmentRoutes = require('./routes/departments');
+const settingsRoutes = require('./routes/settings');
+const aiRoutes = require('./routes/ai');
+const scrapRoutes = require('./routes/scrap');
 
 
 const app = express();
@@ -51,4 +54,7 @@ app.use('/api/stock', authMiddleware, stockRoutes);
 app.use('/api/departments', authMiddleware, departmentRoutes);
 app.use('/api/users', authMiddleware, userRoutes);
 app.use('/api/roles', authMiddleware, roleRoutes);
+app.use('/api/settings', authMiddleware, settingsRoutes);
+app.use('/api/ai', authMiddleware, aiRoutes);
+app.use('/api/scrap', authMiddleware, scrapRoutes);
 module.exports = app;
